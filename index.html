@@ -28,7 +28,6 @@ h1 {
   text-align: center;
   font-size: clamp(28px, 4vw, 42px);
   font-weight: 800;
-  color: #07395A;
 }
 
 .subtitulo {
@@ -79,7 +78,6 @@ svg {
   gap: 18px 34px;
   margin: 16px 0 24px;
   padding: 12px 8px;
-  color: #07395A;
 }
 
 .legenda-item {
@@ -88,7 +86,6 @@ svg {
   gap: 10px;
   font-size: 15px;
   line-height: 1.4;
-  white-space: normal;
 }
 
 .legenda-cor {
@@ -118,7 +115,6 @@ svg {
   background: #E8F5F7;
   border-radius: 12px;
   padding: 18px 24px;
-  color: #07395A;
 }
 
 .icone-info {
@@ -202,7 +198,7 @@ svg {
   <div id="figura"></div>
 </div>
 
-<!-- LEGENDA COMPLETA EM HTML -->
+<!-- LEGENDA COMPLETA -->
 <section class="legenda" aria-label="Legenda da figura">
 
   <div class="legenda-item">
@@ -225,7 +221,7 @@ svg {
 
 </section>
 
-<!-- CONCLUSÃO E NOTA EXPLICATIVA -->
+<!-- CONCLUSÃO -->
 <section class="conclusao" aria-label="Conclusão da figura">
 
   <div class="icone-info" aria-hidden="true">i</div>
@@ -267,7 +263,9 @@ const C = {
   linha: "#E1E8EB"
 };
 
+// ==========================================
 // FUNÇÕES AUXILIARES
+// ==========================================
 
 function elemento(tipo, atributos = {}, pai) {
   const e = document.createElementNS(NS, tipo);
@@ -336,28 +334,37 @@ function retangulo(pai, x, y, largura, altura, cor, raio = 8) {
   }, pai);
 }
 
+// FUNÇÃO SETA CORRIGIDA
+
 function seta(pai, x1, y, x2, cor) {
   linha(pai, x1, y, x2 - 10, y, cor, 2.5);
 
   elemento("polygon", {
-    points:
-      `${x2-10},${y-5} ${x2},${y} ${x2-10},${y+5}`,
+    points: [
+      (x2 - 10) + "," + (y - 5),
+      x2 + "," + y,
+      (x2 - 10) + "," + (y + 5)
+    ].join(" "),
     fill: cor
   }, pai);
 }
 
+// ==========================================
 // CRIAÇÃO DO SVG
+// ==========================================
 
 const svg = elemento("svg", {
   viewBox: "0 0 1050 570",
   role: "img",
   "aria-label":
-    "Matriz de propagação dos erros entre quatro níveis: Domínio, Abstração, Codificação visual e interação, e Algoritmos."
+    "Matriz de propagação dos erros entre quatro níveis."
 });
 
 document.getElementById("figura").appendChild(svg);
 
+// ==========================================
 // DADOS DOS NÍVEIS
+// ==========================================
 
 const niveis = [
   {
@@ -395,7 +402,9 @@ const niveis = [
 
 const xs = [285, 465, 645, 825];
 
+// ==========================================
 // DESENHO DOS NÍVEIS
+// ==========================================
 
 niveis.forEach((nivel, i) => {
   const x = xs[i];
@@ -431,7 +440,9 @@ niveis.forEach((nivel, i) => {
   });
 });
 
+// ==========================================
 // DADOS DOS CENÁRIOS
+// ==========================================
 
 const erros = [
   ["Erro no domínio"],
@@ -448,7 +459,9 @@ const ys = [240, 330, 420, 510];
 const grupos = [];
 let selecionado = null;
 
+// ==========================================
 // MATRIZ DE PROPAGAÇÃO
+// ==========================================
 
 erros.forEach((erro, i) => {
   const y = ys[i];
@@ -496,7 +509,6 @@ erros.forEach((erro, i) => {
     }
   );
 
-  // Círculos e propagação dos erros
   xs.forEach((x, j) => {
     const cor =
       j < i
@@ -548,7 +560,9 @@ erros.forEach((erro, i) => {
   });
 });
 
+// ==========================================
 // INTERATIVIDADE
+// ==========================================
 
 function atualizar() {
   grupos.forEach((grupo, i) => {
