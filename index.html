@@ -4,65 +4,44 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Onde começa o erro?</title>
-
 <style>
+  * { box-sizing: border-box; }
   body {
     margin: 0;
-    padding: 20px;
-    background: #ffffff;
+    background: #fff;
     font-family: Arial, Helvetica, sans-serif;
+    color: #07395a;
   }
-
   main {
-    max-width: 1100px;
+    max-width: 1050px;
     margin: 0 auto;
+    padding: 16px;
   }
-
   svg {
     display: block;
     width: 100%;
     height: auto;
   }
-
   .cenario {
     cursor: pointer;
-    transition: opacity 0.2s ease;
-  }
-
-  .cenario:focus {
+    transition: opacity .2s ease;
     outline: none;
   }
-
-  .cenario:focus .caixa-erro {
-    stroke: #07395A;
+  .cenario:focus-visible .caixa {
+    stroke: #087f89;
     stroke-width: 3;
   }
-
-  .cenario:hover .caixa-erro {
-    stroke: #07878C;
-    stroke-width: 2;
-  }
-
-  .cenario:focus-visible .caixa-erro {
-    stroke: #07395A;
-    stroke-width: 3;
-  }
-
   .instrucao {
     text-align: center;
-    color: #28465F;
-    font-size: 14px;
-    margin-top: 12px;
+    font-size: 13px;
+    color: #28465f;
+    margin: 8px 0;
   }
 </style>
-
-<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 </head>
-
 <body>
 <main>
 <div id="figura"></div>
-
 <p class="instrucao">
   Clique numa caixa para destacar um cenário.
   Faça duplo clique para repor a figura.
@@ -72,33 +51,145 @@
 <script>
 "use strict";
 
-// ==========================================
-// 1. DADOS
-// ==========================================
+const NS = "http://www.w3.org/2000/svg";
 
+const C = {
+  titulo: "#07395A",
+  texto: "#28465F",
+  verde: "#168B94",
+  origem: "#FF5A50",
+  comprometido: "#F7C7C3",
+  neutro: "#D4DDE1",
+  caixa: "#EDF2F4",
+  linha: "#E1E8EB",
+  nota: "#E8F5F7"
+};
+
+function el(tipo, attrs = {}, pai) {
+  const e = document.createElementNS(NS, tipo);
+  for (const [k,v] of Object.entries(attrs)) {
+    e.setAttribute(k, String(v));
+  }
+  if (pai) pai.appendChild(e);
+  return e;
+}
+
+function texto(pai, x, y, conteudo, opts = {}) {
+  const t = el("text", {
+    x, y,
+    fill: opts.cor || C.titulo,
+    "font-size": opts.tamanho || 15,
+    "font-weight": opts.peso || "normal",
+    "text-anchor": opts.ancora || "middle"
+  }, pai);
+  t.textContent = conteudo;
+  return t;
+}
+
+function linhasTexto(pai, x, y, linhas, opts = {}) {
+  const passo = opts.passo || 18;
+  linhas.forEach((linha, i) =>
+    texto(pai, x, y + i * passo, linha, opts)
+  );
+}
+
+function linha(pai, x1, y1, x2, y2, cor, esp = 2) {
+  return el("line", {
+    x1, y1, x2, y2,
+    stroke: cor,
+    "stroke-width": esp
+  }, pai);
+}
+
+function circulo(pai, x, y, r, cor) {
+  return el("circle", {
+    cx: x, cy: y, r, fill: cor
+  }, pai);
+}
+
+function retangulo(pai, x, y, w, h, cor, raio = 8) {
+  return el("rect", {
+    x, y, width: w, height: h,
+    rx: raio, fill: cor
+  }, pai);
+}
+
+function seta(pai, x1, y, x2, cor) {
+  linha(pai, x1, y, x2 - 10, y, cor, 2);
+  el("polygon", {
+    points: `${x2-10},${y-5} ${x2},${y} ${x2-10},${y+5}`,
+    fill: cor
+  }, pai);
+}
+
+const svg = el("svg", {
+  viewBox: "0 0 1050 800",
+  role: "img",
+  "aria-label": "Onde começa o erro? Matriz de propagação dos erros entre quatro níveis."
+});
+
+document.getElementById("figura").appendChild(svg);
+
+// TÍTULO
+texto(svg, 525, 48, "Onde começa o erro?", {
+  tamanho: 40, peso: "bold"
+});
+
+texto(svg, 525, 81,
+  "Uma decisão inadequada condiciona os níveis seguintes",
+  { tamanho: 20, cor: C.texto }
+);
+
+texto(svg, 610, 110,
+  "As decisões em cada nível condicionam as decisões nos níveis seguintes",
+  { tamanho: 12, cor: C.texto }
+);
+
+// NÍVEIS
 const niveis = [
   {
-    numero: 1,
     titulo: ["Domínio"],
     subtitulo: ["Problema, utilizadores,", "dados e tarefas"]
   },
   {
-    numero: 2,
     titulo: ["Abstração"],
     subtitulo: ["Tipos de dados e", "operações abstratas"]
   },
   {
-    numero: 3,
     titulo: ["Codificação visual", "e interação"],
     subtitulo: ["Representação e exploração", "dos dados"]
   },
   {
-    numero: 4,
     titulo: ["Algoritmos"],
     subtitulo: ["Implementação", "eficiente"]
   }
 ];
 
+const xs = [285, 465, 645, 825];
+
+niveis.forEach((n, i) => {
+  const x = xs[i];
+
+  if (i < 3) {
+    seta(svg, x + 30, 127, xs[i+1] - 30, C.verde);
+  }
+
+  circulo(svg, x, 158, 22, C.verde);
+
+  texto(svg, x, 165, String(i+1), {
+    tamanho: 20, peso: "bold", cor: "white"
+  });
+
+  linhasTexto(svg, x, 211, n.titulo, {
+    tamanho: 17, peso: "bold", passo: 19
+  });
+
+  linhasTexto(svg, x, 255, n.subtitulo, {
+    tamanho: 13, cor: C.texto, passo: 16
+  });
+});
+
+// MATRIZ
 const erros = [
   ["Erro no domínio"],
   ["Erro na abstração"],
@@ -106,279 +197,59 @@ const erros = [
   ["Erro no algoritmo"]
 ];
 
-// ==========================================
-// 2. DIMENSÕES
-// ==========================================
-
-const largura = 1050;
-const altura = 800;
-
-const margemEsquerda = 285;
-const topoNiveis = 155;
-const topoMatriz = 305;
-
-const distanciaX = 180;
-const distanciaY = 85;
-
-const larguraCaixaErro = 185;
-const alturaCaixaErro = 56;
-const raioCelula = 24;
-
-// ==========================================
-// 3. CORES
-// ==========================================
-
-const corTitulo = "#07395A";
-const corTexto = "#28465F";
-const corNivel = "#07878C";
-const corOrigem = "#FF554B";
-const corComprometido = "#F8C5C1";
-const corNeutro = "#D4DDE1";
-const corCaixa = "#EEF3F5";
-const corLinha = "#DFE7EA";
-
-// ==========================================
-// 4. CRIAR SVG
-// ==========================================
-
-const desenho = d3.select("#figura")
-  .append("svg")
-  .attr("viewBox", `0 0 ${largura} ${altura}`)
-  .attr("role", "img")
-  .attr(
-    "aria-label",
-    "Visualização dos quatro níveis do modelo de Munzner e da propagação dos erros."
-  )
-  .style("font-family", "Arial, Helvetica, sans-serif")
-  .style("background", "white");
-
-// ==========================================
-// 5. FUNÇÃO PARA TEXTO
-// ==========================================
-
-function escreverLinhas(
-  grupo,
-  linhas,
-  x,
-  y,
-  distancia,
-  tamanho,
-  peso,
-  cor
-) {
-  const texto = grupo.append("text")
-    .attr("x", x)
-    .attr("y", y)
-    .attr("text-anchor", "middle")
-    .attr("font-size", tamanho)
-    .attr("font-weight", peso)
-    .attr("fill", cor);
-
-  linhas.forEach((linha, i) => {
-    texto.append("tspan")
-      .attr("x", x)
-      .attr("dy", i === 0 ? 0 : distancia)
-      .text(linha);
-  });
-
-  return texto;
-}
-
-// ==========================================
-// 6. TÍTULO E SUBTÍTULO
-// ==========================================
-
-desenho.append("text")
-  .attr("x", largura / 2)
-  .attr("y", 47)
-  .attr("text-anchor", "middle")
-  .attr("font-size", 40)
-  .attr("font-weight", 900)
-  .attr("fill", corTitulo)
-  .text("Onde começa o erro?");
-
-desenho.append("text")
-  .attr("x", largura / 2)
-  .attr("y", 80)
-  .attr("text-anchor", "middle")
-  .attr("font-size", 20)
-  .attr("fill", corTexto)
-  .text(
-    "Uma decisão inadequada condiciona os níveis seguintes"
-  );
-
-desenho.append("text")
-  .attr("x", 610)
-  .attr("y", 108)
-  .attr("text-anchor", "middle")
-  .attr("font-size", 12.5)
-  .attr("fill", "#31556D")
-  .text(
-    "As decisões em cada nível condicionam as decisões nos níveis seguintes"
-  );
-
-// ==========================================
-// 7. SETAS
-// ==========================================
-
-const defs = desenho.append("defs");
-
-defs.append("marker")
-  .attr("id", "seta-nivel")
-  .attr("viewBox", "0 0 10 10")
-  .attr("refX", 9)
-  .attr("refY", 5)
-  .attr("markerWidth", 6)
-  .attr("markerHeight", 6)
-  .attr("orient", "auto")
-  .append("path")
-  .attr("d", "M 0 0 L 10 5 L 0 10 z")
-  .attr("fill", corNivel);
-
-// ==========================================
-// 8. NÍVEIS
-// ==========================================
-
-niveis.forEach((nivel, i) => {
-
-  const x = margemEsquerda + i * distanciaX;
-
-  if (i < niveis.length - 1) {
-    desenho.append("line")
-      .attr("x1", x + 35)
-      .attr("y1", 130)
-      .attr("x2", x + distanciaX - 35)
-      .attr("y2", 130)
-      .attr("stroke", corNivel)
-      .attr("stroke-width", 2.5)
-      .attr("marker-end", "url(#seta-nivel)");
-  }
-
-  desenho.append("circle")
-    .attr("cx", x)
-    .attr("cy", topoNiveis)
-    .attr("r", 23)
-    .attr("fill", corNivel);
-
-  desenho.append("text")
-    .attr("x", x)
-    .attr("y", topoNiveis + 7)
-    .attr("text-anchor", "middle")
-    .attr("font-size", 20)
-    .attr("font-weight", "bold")
-    .attr("fill", "white")
-    .text(nivel.numero);
-
-  escreverLinhas(
-    desenho,
-    nivel.titulo,
-    x,
-    topoNiveis + 53,
-    21,
-    17,
-    "bold",
-    corTitulo
-  );
-
-  escreverLinhas(
-    desenho,
-    nivel.subtitulo,
-    x,
-    topoNiveis + 100,
-    18,
-    13,
-    "normal",
-    corTexto
-  );
-});
-
-// ==========================================
-// 9. MATRIZ DE PROPAGAÇÃO
-// ==========================================
-
-let selecionado = null;
+const ys = [330, 420, 510, 600];
 const grupos = [];
+let selecionado = null;
 
-erros.forEach((erro, linha) => {
+erros.forEach((erro, i) => {
+  const y = ys[i];
+  const g = el("g", {
+    class: "cenario",
+    tabindex: "0",
+    role: "button",
+    "aria-label": erro.join(" ")
+  }, svg);
 
-  const y = topoMatriz + linha * distanciaY;
+  grupos.push(g);
 
-  const grupo = desenho.append("g")
-    .attr("class", "cenario")
-    .attr("role", "button")
-    .attr("tabindex", 0)
-    .attr("aria-label", erro.join(" "))
-    .style("cursor", "pointer");
+  linha(g, 225, y + 43, 930, y + 43, C.linha, 1);
 
-  grupos.push(grupo);
+  retangulo(g, 20, y - 27, 190, 58, C.caixa, 9)
+    .setAttribute("class", "caixa");
 
-  grupo.append("rect")
-    .attr("class", "caixa-erro")
-    .attr("x", 20)
-    .attr("y", y - 28)
-    .attr("width", larguraCaixaErro)
-    .attr("height", alturaCaixaErro)
-    .attr("rx", 10)
-    .attr("fill", corCaixa);
-
-  escreverLinhas(
-    grupo,
-    erro,
-    20 + larguraCaixaErro / 2,
-    y - (erro.length - 1) * 9 + 5,
-    18,
-    15,
-    "bold",
-    corTitulo
+  linhasTexto(g, 115, y + (erro.length === 1 ? 5 : -4),
+    erro, {
+      tamanho: 15, peso: "bold", passo: 19
+    }
   );
 
-  grupo.append("line")
-    .attr("x1", 215)
-    .attr("y1", y)
-    .attr("x2", 925)
-    .attr("y2", y)
-    .attr("stroke", corLinha)
-    .attr("stroke-width", 2);
+  xs.forEach((x, j) => {
+    const cor =
+      j < i ? C.neutro :
+      j === i ? C.origem :
+      C.comprometido;
 
-  niveis.forEach((nivel, coluna) => {
+    circulo(g, x, y, 24, cor);
 
-    const x = margemEsquerda + coluna * distanciaX;
-
-    let cor;
-
-    if (coluna < linha) {
-      cor = corNeutro;
-    } else if (coluna === linha) {
-      cor = corOrigem;
-    } else {
-      cor = corComprometido;
+    if (j === i) {
+      texto(g, x, y + 10, "!", {
+        tamanho: 29, peso: "bold", cor: "white"
+      });
     }
 
-    grupo.append("circle")
-      .attr("cx", x)
-      .attr("cy", y)
-      .attr("r", raioCelula)
-      .attr("fill", cor)
-      .attr("stroke", "white")
-      .attr("stroke-width", 2);
-
-    if (coluna === linha) {
-      grupo.append("circle")
-        .attr("cx", x)
-        .attr("cy", y)
-        .attr("r", 7)
-        .attr("fill", "white");
+    if (j >= i && j < 3) {
+      seta(g, x + 36, y, xs[j+1] - 36, C.origem);
     }
   });
 
   function selecionar() {
-    selecionado = selecionado === linha ? null : linha;
+    selecionado = selecionado === i ? null : i;
     atualizar();
   }
 
-  grupo.on("click", selecionar);
+  g.addEventListener("click", selecionar);
 
-  grupo.on("keydown", function(event) {
+  g.addEventListener("keydown", event => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       selecionar();
@@ -386,90 +257,82 @@ erros.forEach((erro, linha) => {
   });
 });
 
-// ==========================================
-// 10. INTERATIVIDADE
-// ==========================================
-
 function atualizar() {
-  grupos.forEach((grupo, i) => {
-    grupo.transition()
-      .duration(200)
-      .style(
-        "opacity",
-        selecionado === null || selecionado === i
-          ? 1
-          : 0.18
-      );
+  grupos.forEach((g, i) => {
+    g.style.opacity =
+      selecionado === null || selecionado === i
+        ? "1" : "0.18";
   });
 }
 
-desenho.on("dblclick", function() {
+svg.addEventListener("dblclick", () => {
   selecionado = null;
   atualizar();
 });
 
-// ==========================================
-// 11. LEGENDA
-// ==========================================
+// LEGENDA COMPLETA
+// Colocada numa zona própria, abaixo da matriz.
 
-const legendaY = 685;
+const legendaY = 693;
 
 const legenda = [
   {
-    cor: corOrigem,
-    texto: "Origem do erro"
+    x: 135,
+    cor: C.origem,
+    nome: "Origem do erro"
   },
   {
-    cor: corComprometido,
-    texto: "Níveis seguintes comprometidos"
+    x: 390,
+    cor: C.comprometido,
+    nome: "Adequação comprometida"
   },
   {
-    cor: corNeutro,
-    texto: "Níveis anteriores"
+    x: 705,
+    cor: C.neutro,
+    nome: "Sem efeito direto a montante"
   }
 ];
 
-legenda.forEach((item, i) => {
+legenda.forEach(item => {
+  circulo(svg, item.x, legendaY, 13, item.cor);
 
-  const x = 170 + i * 290;
-
-  desenho.append("circle")
-    .attr("cx", x)
-    .attr("cy", legendaY)
-    .attr("r", 13)
-    .attr("fill", item.cor);
-
-  desenho.append("text")
-    .attr("x", x + 22)
-    .attr("y", legendaY + 5)
-    .attr("font-size", 14)
-    .attr("fill", corTexto)
-    .text(item.text);
+  texto(svg, item.x + 24, legendaY + 5, item.nome, {
+    tamanho: 14,
+    cor: C.titulo,
+    ancora: "start"
+  });
 });
 
-// ==========================================
-// 12. CONCLUSÃO
-// ==========================================
+// CONCLUSÃO
+retangulo(svg, 55, 735, 940, 60, C.nota, 11);
 
-desenho.append("rect")
-  .attr("x", 115)
-  .attr("y", 725)
-  .attr("width", 820)
-  .attr("height", 55)
-  .attr("rx", 12)
-  .attr("fill", "#EAF5F7");
+circulo(svg, 98, 765, 19, C.verde);
 
-desenho.append("text")
-  .attr("x", largura / 2)
-  .attr("y", 759)
-  .attr("text-anchor", "middle")
-  .attr("font-size", 19)
-  .attr("font-weight", "bold")
-  .attr("fill", corTitulo)
-  .text(
-    "Uma implementação correta não corrige um problema mal definido."
-  );
+texto(svg, 98, 772, "i", {
+  tamanho: 24,
+  peso: "bold",
+  cor: "white"
+});
 
+linha(svg, 138, 746, 138, 785, "#93BBC4", 2);
+
+texto(svg, 158, 762,
+  "Uma implementação correta não corrige um problema mal definido.",
+  {
+    tamanho: 19,
+    peso: "bold",
+    ancora: "start"
+  }
+);
+
+texto(svg, 158, 782,
+  "O efeito nos níveis seguintes não implica necessariamente erros no código.",
+  {
+    tamanho: 13,
+    cor: C.texto,
+    ancora: "start"
+  }
+);
 </script>
 </body>
 </html>
